@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Attendance</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 flex h-screen">
+    
+    <aside class="w-64 bg-indigo-900 text-white flex flex-col">
+        <div class="p-6 text-2xl font-bold border-b border-indigo-800">Admin Panel</div>
+        <nav class="flex-1 p-4 space-y-4">
+            <div class="flex justify-between items-center p-2 hover:bg-indigo-800 rounded transition">
+                <span><i class="fas fa-users mr-2"></i> Total Students</span>
+                <span id="stat-total" class="font-mono bg-indigo-700 px-2 rounded">0</span>
+            </div>
+            <div class="flex justify-between items-center p-2 text-green-400">
+                <span><i class="fas fa-check-circle mr-2"></i> Present</span>
+                <span id="stat-present" class="font-mono bg-green-900 px-2 rounded text-white">0</span>
+            </div>
+            <div class="flex justify-between items-center p-2 text-red-400">
+                <span><i class="fas fa-times-circle mr-2"></i> Absent</span>
+                <span id="stat-absent" class="font-mono bg-red-900 px-2 rounded text-white">0</span>
+            </div>
+        </nav>
+        <button onclick="location.href='index.html'" class="p-4 bg-red-600 hover:bg-red-700 text-center transition font-bold">
+            <i class="fas fa-sign-out-alt mr-2"></i> Logout
+        </button>
+    </aside>
+
+    <main class="flex-1 p-8 overflow-y-auto">
+        
+        <h1 class="text-3xl font-bold text-gray-800 mb-6">Attendance System</h1>
+
+        <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+            <label class="block text-gray-700 font-bold mb-2">Search Student (Roll No or Name)</label>
+            <div class="flex gap-4">
+                <input type="text" id="searchInput" placeholder="Enter Roll No (e.g. 101)" 
+                       class="flex-1 border p-2 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button onclick="searchStudent()" class="bg-indigo-600 text-white px-6 py-2 rounded hover:bg-indigo-700">Search</button>
+            </div>
+        </div>
+
+        <div id="studentCard" class="hidden bg-white p-8 rounded-lg shadow-lg border-t-4 border-indigo-500 max-w-md mx-auto text-center">
+            <div class="w-24 h-24 bg-gray-200 rounded-full mx-auto mb-4 flex items-center justify-center">
+                <i class="fas fa-user text-4xl text-gray-400"></i>
+            </div>
+            <h2 id="disp-name" class="text-2xl font-bold text-gray-800"></h2>
+            <p id="disp-roll" class="text-gray-500"></p>
+            <p id="disp-class" class="text-indigo-600 font-medium mb-6"></p>
+
+            <div class="flex gap-4 justify-center">
+                <button onclick="markAttendance('Present')" class="bg-green-500 text-white px-6 py-2 rounded-full hover:bg-green-600 transition">Present</button>
+                <button onclick="markAttendance('Absent')" class="bg-red-500 text-white px-6 py-2 rounded-full hover:bg-red-600 transition">Absent</button>
+            </div>
+            
+        </div>
+    </main>
+    <button onclick="toggleDarkMode()" class="p-4 bg-gray-700 hover:bg-gray-600 text-center transition font-bold mt-auto">
+    <i class="fas fa-moon mr-2"></i> Toggle Theme
+</button>
+
+    <script>
+        // 1. Data Object
+        const students = [
+            { id: "101", name: "M Rizwan", class: "10th Grade" },
+            { id: "102", name: "Umair", class: "10th Grade" },
+            { id: "103", name: "Farhan", class: "11th Grade" },
+             { id: "104", name: "Kashif", class: "10th Grade" },
+            { id: "105", name: "Zubair", class: "10th Grade" },
+            { id: "106", name: "Ahmed", class: "11th Grade" }
+        ];
+
+        function toggleDarkMode() {
+    const body = document.body;
+    const main = document.querySelector('main');
+    const cards = document.querySelectorAll('.bg-white');
+
+    body.classList.toggle('bg-slate-900');
+    main.classList.toggle('text-white');
+    
+    cards.forEach(card => {
+        card.classList.toggle('bg-slate-800');
+        card.classList.toggle('text-white');
+        card.classList.toggle('shadow-indigo-500/20');
+    });
+}
+        let currentStudent = null;
+
+        // 2. Search Function
+        function searchStudent() {
+            const query = document.getElementById('searchInput').value;
+            const student = students.find(s => s.id === query || s.name.toLowerCase() === query.toLowerCase());
+
+            if (student) {
+                currentStudent = student;
+                document.getElementById('disp-name').innerText = student.name;
+                document.getElementById('disp-roll').innerText = "Roll No: " + student.id;
+                document.getElementById('disp-class').innerText = student.class;
+                document.getElementById('studentCard').classList.remove('hidden');
+            } else {
+                alert("Student not found!");
+                document.getElementById('studentCard').classList.add('hidden');
+            }
+        }
+
+        // 3. Mark Attendance
+        function markAttendance(status) {
+            let attendance = JSON.parse(localStorage.getItem('attendance')) || {};
+            attendance[currentStudent.id] = status;
+            localStorage.setItem('attendance', JSON.stringify(attendance));
+            
+            alert(`${currentStudent.name} marked as ${status}`);
+            updateStats();
+        }
+
+        // 4. Update Sidebar Stats
+        function updateStats() {
+            const attendance = JSON.parse(localStorage.getItem('attendance')) || {};
+            const values = Object.values(attendance);
+            
+            document.getElementById('stat-total').innerText = students.length;
+            document.getElementById('stat-present').innerText = values.filter(v => v === 'Present').length;
+            document.getElementById('stat-absent').innerText = values.filter(v => v === 'Absent').length;
+        }
+
+        // Run stats on load
+        window.onload = updateStats;
+    </script>
+</body>
+</html>
